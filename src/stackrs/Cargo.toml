@@ -1,0 +1,23 @@
+[package]
+name = "stackrs"
+version = "0.1.0"
+edition = "2021"
+
+# The Rustic profile: no_std, panic abort, no dependencies (rust/hello
+# shape).  The target core subset (rsx11m-tools rust/core) arrives as
+# --extern metadata through the build script (rsx11m-tools
+# tests/stackrs/build.sh), not through Cargo; rustc_codegen_c is
+# selected via the Rustic build's bootstrap.toml.
+#
+# M3 is the native-rules half (handoff R5 second half): the game
+# rules and key decoder (src/game.rs, src/keys.rs) are native Rust
+# ports of the shared C modules in src/tetris - which stay as the
+# oracle the host differential replays them against (powertoys
+# tests/stackrs/run.sh); the terminal, display and play layers were
+# Rust from M1 (the hybrid VT100 baseline).
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"

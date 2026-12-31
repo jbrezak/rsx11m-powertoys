@@ -1,0 +1,172 @@
+# stackrs differential vectors - the shared deterministic input for
+# the C oracle (oracle.c, built from src/tetris/game.c + keys.c) and
+# the native Rust logic tier (logic_host.rs, built from
+# src/stackrs/src/{ptr,game,keys,display,scene}.rs).  Both replay
+# this file and print the same trace; run.sh diffs the traces.
+#
+# Format (one directive per line, '#' comments and blank lines skip):
+#   seed <decimal>    start a game with this LCG seed (gmstrt), then
+#                     dump the state
+#   dump              print the full state (scalars, bag, board, view)
+#   shapes            print one "S <piece> <rotation> <cells>" line
+#                     for all 28 piece/rotation combos (the cell
+#                     count portable.c asserts is 4 for each)
+#   set <name> <dec>  write a game field directly (names: piece,
+#                     next, rotation, x, y, paused, over, remaining,
+#                     score, lines, random) - the fixtures below need
+#                     it because a line clear cannot be reached
+#                     through public moves alone
+#   setfield <y> <x> <dec>
+#                     write one board cell (0 <= y < 20, 0 <= x < 10)
+#   act <NAME>        apply one action, then dump (NAME is one of
+#                     LEFT RIGHT TURN SOFT DROP PAUSE RESTART
+#                     REFRESH QUIT TICK NONE)
+#   key <hh>...       feed each hex byte through the key decoder,
+#                     then print one "K <byte> <action> <state>" line
+#                     per byte (the decoder state persists across
+#                     key lines within a game)
+#
+# The trace carries the state after every seed/act/dump and the
+# decoder output after every byte, so any divergence between the C
+# rules and the Rust port shows up as a diff line.  The coverage
+# mirrors tests/tetris/portable.c's test_game/test_keys: bag
+# determinism, wall collision, rotation kicks, pause/tick, soft
+# scoring, drop, restart, the two-line-clear fixture (lines 11,
+# score 302, level 2, period 750, board cleared), the top-out
+# fixture, and the fragmented arrow-key packets.
+
+# --- shape table: every piece in every rotation has 4 cells ---
+shapes
+
+# --- bag determinism and LCG coverage across seed shapes ---
+# seed 0: the all-zero state; the shuffle still runs (LCG from 0)
+seed 0
+# the portable.c game seed; the SCORE_MAX boundary (seed &
+# SCORE_MAX is the identity here); seeds whose high half drives the
+# shuffle's modulo
+seed 42
+seed 4294967295
+seed 2147483648
+seed 65536
+seed 16777216
+
+# --- movement, wall collision, rotation kicks (portable.c shape) ---
+# LEFT to the wall, one more LEFT (no move), RIGHT back, TURN
+# through all four rotations (the kick loop finds a fit or leaves
+# the piece alone), then a drop
+seed 7
+act LEFT
+act LEFT
+act LEFT
+act LEFT
+act LEFT
+act LEFT
+act LEFT
+act LEFT
+act LEFT
+act LEFT
+act LEFT
+act RIGHT
+act RIGHT
+act RIGHT
+act RIGHT
+act TURN
+act TURN
+act TURN
+act TURN
+act DROP
+dump
+
+# --- gravity, soft drop, lock, spawn, pause, restart (portable.c
+# shape): TICK falls one cell per call; SOFT scores 1 per cell;
+# PAUSE freezes the board; DROP swaps in the next piece; RESTART
+# zeroes the score (the C reseeds from the current LCG state) ---
+seed 11
+act PAUSE
+act TICK
+act TICK
+act LEFT
+dump
+act PAUSE
+act SOFT
+dump
+act DROP
+dump
+act TICK
+act TICK
+act DROP
+dump
+act RESTART
+dump
+
+# --- the portable.c two-line-clear fixture ---
+# piece 3 (the 2x2 block, shapes[3] = 0x0066 x4), rotation 0, at
+# x=3 y=17, lines=9; rows 18-19 filled except columns 4-5.  DROP
+# falls one cell (+2) and locks: both rows complete, 2 lines clear,
+# the payout is level(1) * points[2] = 300, so score 302, lines 11,
+# level 2, period 750, and the board comes back empty.
+seed 5
+set piece 3
+set rotation 0
+set x 3
+set y 17
+set lines 9
+setfield 18 0 1
+setfield 18 1 1
+setfield 18 2 1
+setfield 18 3 1
+setfield 18 6 1
+setfield 18 7 1
+setfield 18 8 1
+setfield 18 9 1
+setfield 19 0 1
+setfield 19 1 1
+setfield 19 2 1
+setfield 19 3 1
+setfield 19 6 1
+setfield 19 7 1
+setfield 19 8 1
+setfield 19 9 1
+dump
+act DROP
+dump
+
+# --- the portable.c top-out fixture ---
+# piece 3 at x=3 y=-1 with a cell at field[1][4]: TICK cannot fall
+# (the cell blocks row 1), the lock finds piece cells above the top
+# edge, and the game ends; further moves are inert.
+seed 5
+set piece 3
+set x 3
+set y -1
+setfield 1 4 1
+act TICK
+dump
+act LEFT
+dump
+
+# --- key decoder: the plain map, fragmented packets, interruptions
+# (portable.c test_keys shape plus the interrupted-escape cases) ---
+seed 1
+# the single-key map: a d w s p r q, space, ctrl-L
+key 61 44 77 53 70 52 51 51 20 0c
+# ESC [ D (left arrow), ESC O A (the O packet), then ESC D (state 1
+# sees a plain 'D' -> RIGHT), ctrl-L, ESC [ ctrl-C (quit, state 0)
+key 1b 5b 44
+key 1b 4f 41
+key 1b 44
+key 0c
+key 1b 5b 03
+# ESC [ with parameter bytes (the 0x20..0x3f window), then a final
+key 1b 5b 31 30 41
+# ESC [ 3 interrupted by ESC (state 3 ends on the ESC), then 'A'
+# as a plain key -> LEFT
+key 1b 5b 33 1b 41
+# an unknown final byte after ESC [ (state reset, no action)
+key 1b 5b 5a
+# a lone ESC then a plain key (ESC only arms state 1)
+key 1b 61
+# the state-3 window: a parameter byte, then out-of-window ends it
+key 1b 5b 25 7a
+# ctrl-C alone (state 0 -> QUIT)
+key 03

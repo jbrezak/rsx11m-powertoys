@@ -1,0 +1,46 @@
+# RSX-11M Power Toys
+
+A collection of small programs for RSX-11M-Plus. **Stacklight** is a falling-block game that draws with DEC ReGIS terminal graphics; **stackrs** is the same game ported to Rust, drawing with VT100 escape sequences. They run as unprivileged tasks and use the terminal driver for keyboard input and the RSX clock for gravity.
+
+## Build and run Stacklight
+
+The target build uses DEC PDP-11 C, MACRO-11, Task Builder, and MKE. Generate the makefiles and the per-directory source layout with `mkegen.py` from [rsx11m-tools](https://github.com/jbrezak/rsx11m-tools). See the [build guide](doc/stacklight-build.md) for the generation command, host tests, and RSX probes.
+
+After generating the files, build with MKE in the RSX build directory. Open an RSXTERM (or any terminal with ReGIS) with ReGIS enabled, log in with an unprivileged account, and run the built task. For example, if it was built in `SY:[POWTOY]`:
+
+```text
+RUN SY:[POWTOY]STACK
+```
+
+| Key | Action |
+| --- | --- |
+| Left / Right or A / D | Move |
+| Up or W | Rotate clockwise |
+| Down or S | Soft drop |
+| Space | Hard drop |
+| P | Pause or resume |
+| R | Restart |
+| Ctrl-L | Refresh the display |
+| Q or Ctrl-C | Quit |
+
+## Build and run stackrs
+
+stackrs is built by the Rustic toolchain, not by MKE: rustc runs on the host, so `bin/xbuild` drives the crate through the Rust node (core subset, the crate's C, then the same macro11/link11 link as any task). From the build root:
+
+```text
+bin/xbuild powertoys            # STACKRS.TSK and STACKRSI.TSK (split I/D)
+bin/xtree powertoys             # stage the tree; copies the images for the tests
+bin/xtest powertoys stackrs.*   # the VT100 tests on the target
+```
+
+The images land in `.vscode/rsx11m/targets/local/build/`; `STACKRS.PKG` (the package of both tasks) is built with them and published by the export. The route, the node's behavior and its troubleshooting are in the [Rust toolchain guide](https://github.com/jbrezak/rsx11m-tools/blob/main/doc/rust11-user-guide.md) in rsx11m-tools.
+
+The keys are the table above; the game starts at once and `Q` quits.
+
+## Project layout
+
+- `src/tetris/` holds the game, ReGIS renderer, and RSX terminal adapter.
+- `src/stackrs/` holds the Rust port (the crate) and `tests/stackrs/` its host differential.
+- `tests/tetris/` holds the portable tests and native compiler and terminal probes.
+- `tools/stackrs.rpm` is the package manifest of the two stackrs tasks.
+- `doc/` holds the [build guide](doc/stacklight-build.md).

@@ -1,0 +1,220 @@
+{
+  "targets": [
+    {
+      "name": "stack",
+      "remoteRoot": "SY:[POWTOY]",
+      "sources": [
+        "src/tetris/stack.c",
+        "src/tetris/game.c",
+        "src/tetris/keys.c",
+        "src/tetris/regis.c",
+        "src/tetris/draw.c",
+        "src/tetris/rsxtty.c",
+        "src/tetris/prlun.mac"
+      ],
+      "includeFiles": [
+        "src/tetris/draw.h",
+        "src/tetris/game.h",
+        "src/tetris/keys.h",
+        "src/tetris/regis.h",
+        "src/tetris/rsxtty.h",
+        "src/tetris/stack.tkb"
+      ]
+    },
+    {
+      "name": "cprobe",
+      "makefile": "tests",
+      "remoteRoot": "SY:[POWTOY]",
+      "sources": ["tests/tetris/cprobe.c"],
+      "includeFiles": ["tests/tetris/cprobe.tkb"]
+    },
+    {
+      "name": "ttprb",
+      "makefile": "tests",
+      "remoteRoot": "SY:[POWTOY]",
+      "sources": [
+        "tests/tetris/ttprb.c",
+        "src/tetris/regis.c",
+        "src/tetris/rsxtty.c",
+        "src/tetris/prlun.mac"
+      ],
+      "includeFiles": [
+        "src/tetris/regis.h",
+        "src/tetris/rsxtty.h",
+        "tests/tetris/ttprb.tkb"
+      ]
+    },
+    {
+      "name": "stackrs",
+      "output": "STACKRS",
+      "remoteRoot": "SY:[POWTOY]",
+      "sources": [
+        "src/stackrs/Cargo.toml",
+        { "rust": { "name": "SRSTACK", "deps": ["rsx11m-rt", "rsx11m-tty"] } }
+      ],
+      "tkb": {
+        "task": "STACKRS",
+        "units": 8,
+        "asg": ["TI:1"],
+        "options": ["STACK=2048"],
+        "libs": ["LB:[1,1]SYSLIB.OLB/LB"]
+      },
+      "tests": [
+        {
+          "name": "stackrs_vt100",
+          "setupTarget": "set /vt100=ti:",
+          "command": "run stackrs",
+          "expectInput": [
+            { "expect": "ROWS", "sendString": "q" }
+          ],
+          "expect": "STACKLIGHT[\\s\\S]*SCORE[\\s\\S]*INCOMING",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated|failed",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "stackrs_refusal",
+          "setupTarget": "set /vt100=ti:",
+          "command": "run stackrs/cmd=\"stackrs /regis\"",
+          "expect": "terminals are not supported",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated|failed",
+          "timeoutMs": 60000
+        }
+      ]
+    },
+    {
+      "name": "stackrsi",
+      "output": "STACKRSI",
+      "remoteRoot": "SY:[POWTOY]",
+      "sources": [
+        "src/stackrs/Cargo.toml",
+        { "rust": { "name": "SRSTACK", "deps": ["rsx11m-rt", "rsx11m-tty"] } }
+      ],
+      "tkb": {
+        "task": "STACKRSI",
+        "units": 8,
+        "asg": ["TI:1"],
+        "options": ["STACK=2048"],
+        "libs": ["LB:[1,1]SYSLIB.OLB/LB"],
+        "idSpace": true
+      },
+      "tests": [
+        {
+          "name": "stackrs_vt100_id",
+          "setupTarget": "set /vt100=ti:",
+          "command": "run stackrsi",
+          "expectInput": [
+            { "expect": "ROWS", "sendString": "q" }
+          ],
+          "expect": "STACKLIGHT[\\s\\S]*SCORE[\\s\\S]*INCOMING",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated|failed",
+          "timeoutMs": 60000
+        }
+      ]
+    },
+    {
+      "name": "stackpp",
+      "remoteRoot": "SY:[POWTOY]",
+      "sources": [
+        "src/tetris/game.c",
+        "src/tetris/keys.c",
+        "src/tetris/regis.c",
+        "src/stackpp/scene.cpp",
+        "src/stackpp/options.cpp",
+        "src/stackpp/play.cpp",
+        "src/stackpp/regisdisplay.cpp",
+        "src/stackpp/vt100display.cpp",
+        "src/stackpp/x11display.cpp",
+        "src/stackpp/xwport.cpp",
+        "src/stackpp/termsession.cpp",
+        "src/stackpp/x11session.cpp",
+        "src/stackpp/stackpp.cpp",
+        "src/stackpp/x11c.mac"
+      ],
+      "includeFiles": [
+        "src/stackpp/display.hpp",
+        "src/stackpp/options.hpp",
+        "src/stackpp/play.hpp",
+        "src/stackpp/regisdisplay.hpp",
+        "src/stackpp/session.hpp",
+        "src/stackpp/vt100display.hpp",
+        "src/stackpp/x11c.h",
+        "src/stackpp/x11display.hpp",
+        "src/stackpp/xwport.hpp"
+      ],
+      "tkb": {
+        "task": "STACKPP",
+        "taskSwitches": [
+          "id"
+        ],
+        "units": 8,
+        "asg": [
+          "TI:1"
+        ],
+        "libs": [
+          "X11$LIB:XWLIB.OLB/LB",
+          "X11$LIB:X11LIB.OLB/LB:XRECV:XRDBCB:XKMPCB:XKEYCB:XGCCB:XCOLCB",
+          "LB:[1,1]IPLIB/LB",
+          "LB:[1,1]SYSLIB.OLB/LB",
+          "LB:[1,1]BQTLIB.OLB/LB"
+        ],
+        "options": [
+          "STACK=512",
+          "RESSUP=X11$LIB:X11RES/SV"
+        ]
+      }
+    },
+    {
+      "name": "stackvt",
+      "remoteRoot": "SY:[POWTOY]",
+      "sources": [
+        "src/tetris/game.c",
+        "src/tetris/keys.c",
+        "src/tetris/regis.c",
+        "src/stackpp/scene.cpp",
+        "src/stackpp/options.cpp",
+        "src/stackpp/play.cpp",
+        "src/stackpp/regisdisplay.cpp",
+        "src/stackpp/vt100display.cpp",
+        "src/stackpp/termsession.cpp",
+        "src/stackpp/stackpp.cpp"
+      ],
+      "includeFiles": [
+        "src/stackpp/display.hpp",
+        "src/stackpp/options.hpp",
+        "src/stackpp/play.hpp",
+        "src/stackpp/regisdisplay.hpp",
+        "src/stackpp/session.hpp",
+        "src/stackpp/vt100display.hpp"
+      ],
+      "tkb": {
+        "task": "STACKVT",
+        "taskSwitches": [
+          "id"
+        ],
+        "units": 8,
+        "asg": [
+          "TI:1"
+        ],
+        "libs": [
+          "LB:[1,1]SYSLIB.OLB/LB",
+          "LB:[1,1]BQTLIB.OLB/LB"
+        ],
+        "options": [
+          "STACK=512"
+        ]
+      },
+      "gcc": {
+        "cflags": [
+          "-DSTACKPP_NO_X11"
+        ]
+      }
+    },
+    {
+      "name": "stackrs-package",
+      "type": "bundle",
+      "remoteRoot": "SY:[POWTOY]",
+      "sources": ["tools/stackrs.rpm"],
+      "additionalFiles": []
+    }
+  ]
+}

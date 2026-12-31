@@ -1,0 +1,64 @@
+# stackrs options differential vectors - the shared deterministic input
+# for the C++ oracle (options_oracle.cpp, built from src/stackpp/
+# options.cpp) and the native Rust port (options_host.rs, built from
+# src/stackrs/src/options.rs).  Both replay this file and print the
+# same trace; run.sh diffs the traces.
+#
+# Format (one vector per line, '#' comments and blank lines skip):
+#   <line>\t<ansi>\t<regis>
+# three TAB-separated fields.  <line> is the command line as the MCR
+# directive holds it; a literal TAB inside it is written \t (backslash
+# t, decoded by both harnesses); the exact token NULL (the whole
+# field) is the null pointer (a task run without a command line, which
+# args.cpp reports as an empty line); an empty field is the empty
+# string.  <ansi> and <regis> are 0 or 1 - what the terminal probe
+# reported.  A command line that is literally the token NULL is not
+# expressible (the game never sees one: a switch always carries its
+# slash).
+#
+# The trace covers both phases: P (parse: backend, error, bad) and
+# C (choose: choice, reason).  The one documented deviation - R6b,
+# /X11 parses for oracle-parity but choose() refuses it in this task -
+# is encoded in the oracle harness (options_oracle.cpp), not here.
+#
+# --- the default and the null/empty lines ---
+NULL	1	1
+NULL	0	0
+	0	0
+stackrs	1	1
+stackrs	0	0
+# --- /VT: the default backend, case and the one-letter short form ---
+stackrs /VT	1	0
+stackrs /vt	1	0
+stackrs /V	1	0
+stackrs /v	1	1
+# --- /REGIS: with and without ReGIS on the terminal ---
+stackrs /REGIS	1	1
+stackrs /regis	1	1
+stackrs /R	1	1
+stackrs /REGIS	1	0
+stackrs /REGIS	0	1
+# --- /X11: parsed for parity; choose refuses it (R6b, see the oracle) ---
+stackrs /X11	1	1
+stackrs /x11	1	0
+# --- unknown switches: the diagnostic, the bad buffer, the truncation ---
+stackrs /foo	1	1
+stackrs /Q	1	1
+stackrs /abcdefghijklmno	1	1
+stackrs /	1	1
+# --- switch text stopping at a delimiter ---
+stackrs /regis extra	1	1
+stackrs /regis=ti	1	1
+stackrs /regis\tx	1	1
+stackrs /regisfoo	1	1
+stackrs /RGT	1	1
+# --- several switches: last wins, the one-of diagnostic, the order ---
+stackrs /VT /REGIS	1	1
+stackrs /REGIS /VT	1	1
+stackrs /VT /VT	1	1
+stackrs /REGIS /REGIS	1	1
+stackrs /VT /X11	1	1
+stackrs /X11 /VT	1	1
+stackrs /q /regis	1	1
+stackrs /regis /q	1	1
+stackrs /VT /q /REGIS	1	1

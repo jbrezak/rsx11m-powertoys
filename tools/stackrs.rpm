@@ -1,0 +1,19 @@
+-NAME
+STACKRS
+Stacklight in Rust (VT100)
+-VERSION
+V1.00
+-DESCR
+; The Rust port of Stacklight: the falling-block game of src/tetris, rebuilt in Rust and drawn with VT100
+; escape sequences (no ReGIS).  STACKRS.TSK is the task; STACKRSI.TSK is the same task with split I/D space.
+; It is built by the Rustic toolchain (doc/rust-toolchain.md of rsx11m-tools), not by MKE: rustc runs on the
+; host, and the crate's C is assembled and linked like any other RSX task.
+-DEP
+-FILES
+LB:[POWTOYPKG]STACKRS.TSK=SY:[POWTOY]STACKRS.TSK(STKTSK)
+LB:[POWTOYPKG]STACKRSI.TSK=SY:[POWTOY]STACKRSI.TSK(STITSK)
+-PREI
+        .TESTFILE LB:[000000]POWTOYPKG.DIR
+        .IF <FILERR> = 1 .EXIT
+        UFD LB:[POWTOYPKG]
+        .IF <EXSTAT> > 1 .EXIT <ERROR>

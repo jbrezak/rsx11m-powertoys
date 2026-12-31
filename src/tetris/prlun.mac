@@ -1,0 +1,9 @@
+	.TITLE	PRLUN - reserve the Stacklight terminal LUN
+	.IDENT	/V1.00/
+	.PSECT	LUNIT,D,RO
+
+; PDP-11 C RTL reservation vector. Bit 4 reserves LUN 4 for RSX QIO.
+$PRLUN::
+	.WORD	1
+	.WORD	20
+	.END
