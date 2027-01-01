@@ -1,0 +1,77 @@
+name: Build powtoy.dsk.gz
+
+on:
+  push:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Python dependencies
+        run: pip install puremagic
+
+      - name: Get the release tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The newest release of rsx11m-tools whose tag starts with release-tools
+          tag=$(gh release list --repo jbrezak/rsx11m-tools --json tagName --jq '[.[] | select(.tagName | startswith("release-tools"))][0].tagName')
+          test -n "$tag"
+          echo "release tools: $tag"
+          mkdir -p /tmp/release-tools
+          gh release download "$tag" --repo jbrezak/rsx11m-tools --pattern release-tools.tar.gz --dir /tmp/release-tools
+          tar xzf /tmp/release-tools/release-tools.tar.gz -C /tmp/release-tools
+          ls /tmp/release-tools/tools
+
+      - name: Build release tree
+        run: |
+          mkdir -p /tmp/release
+          # only the targets that build natively: the probes and Stacklight (C and MACRO-11)
+          jq '.targets |= map(select(.name=="stack" or .name=="cprobe" or .name=="ttprb"))' rsx11m.build.json > native.build.json
+          python3 /tmp/release-tools/tools/releasegen.py --release-root /tmp/release --model native.build.json
+          python3 /tmp/release-tools/tools/mkegen.py --no-listing --target stack --outputRoot /tmp/release --model native.build.json
+          python3 /tmp/release-tools/tools/mkegen.py --no-listing --target cprobe,ttprb --outputRoot /tmp/release --model native.build.json
+          python3 /tmp/release-tools/tools/md2txt.py README.md /tmp/release/powtoy/README.TXT
+
+      - name: Create ODS-1 disk image
+        run: python3 /tmp/release-tools/tools/ods1_create.py --size 5m --label POWTOY /tmp/release /tmp/powtoy.dsk
+
+      - name: Package and generate hashes
+        run: |
+          rm -rf /tmp/release
+          gzip /tmp/powtoy.dsk
+          md5sum /tmp/powtoy.dsk.gz > /tmp/powtoy.dsk.gz.md5
+          sha256sum /tmp/powtoy.dsk.gz > /tmp/powtoy.dsk.gz.sha256
+          ls -l /tmp/powtoy.dsk.*
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: powtoy-dsk
+          path: |
+            /tmp/powtoy.dsk.gz
+            /tmp/powtoy.dsk.gz.md5
+            /tmp/powtoy.dsk.gz.sha256
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" \
+            /tmp/powtoy.dsk.gz /tmp/powtoy.dsk.gz.md5 /tmp/powtoy.dsk.gz.sha256 --clobber

@@ -24,7 +24,7 @@ Generate the build files with `mkegen.py` from [rsx11m-tools](https://github.com
 python3 mkegen.py --model rsx11m.build.json --outputRoot /path/to/staging
 ```
 
-The target needs flat Files-11 names: ODS-1 allows up to nine characters for the name and three for the type, using ASCII letters, digits, or `$`; an empty type is valid for `MAKEFILE`. Check the generated names for invalid characters and collisions before transfer. The generated C compile rules call `CC`; in MCR the command is `CCC`, so use `CCC/LIST`. See `RSX11M-Plus/ods11.txt` in the DEC OCR archive, sections 3.4.2.1 and 3.4.2.2.
+The target needs flat Files-11 names: ODS-1 allows up to nine characters for the name and three for the type, using ASCII letters, digits, or `$`; an empty type is valid for `MAKEFILE`. Check the generated names for invalid characters and collisions before transfer. The generated C compile rules call `CCC`, the DEC PDP-11 C command under MCR. See `RSX11M-Plus/ods11.txt` in the DEC OCR archive, sections 3.4.2.1 and 3.4.2.2.
 
 Place the generated files in a writable RSX build directory. Open an MCR session with an authorized build account and set that directory as the default. The examples use `SY:[POWTOY]`. Build the probe group first on initial qualification, then build the game.
 

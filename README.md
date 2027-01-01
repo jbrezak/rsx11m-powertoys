@@ -6,7 +6,35 @@ A collection of small programs for RSX-11M-Plus. **Stacklight** is a falling-blo
 
 The target build uses DEC PDP-11 C, MACRO-11, Task Builder, and MKE. Generate the makefiles and the per-directory source layout with `mkegen.py` from [rsx11m-tools](https://github.com/jbrezak/rsx11m-tools). See the [build guide](doc/stacklight-build.md) for the generation command, host tests, and RSX probes.
 
-After generating the files, build with MKE in the RSX build directory. Open an RSXTERM (or any terminal with ReGIS) with ReGIS enabled, log in with an unprivileged account, and run the built task. For example, if it was built in `SY:[POWTOY]`:
+### Building natively from the release disk image
+
+The release `powtoy.dsk.gz` (GitHub Releases page) is an ODS-1 disk image, label `POWTOY`, with the sources of Stacklight and the two probes (`CPROBE`, `TTPRB`) and their makefiles `stack.mke` and `cprobe.mke`. Only these targets build natively; `stackpp` and `stackrs` are cross-built.
+
+1. Unpack the image (`gunzip powtoy.dsk.gz`) and transfer `powtoy.dsk` to the RSX-11M-PLUS system with FTP in **binary** type and **block** mode (`bin`, then `quote block`) to preserve the Files-11 file attributes.
+2. Connect, mount and build in one login session. `VCP CONN` lasts only as long as the session.
+
+   ```text
+   VCP CONN POWTOY.DSK        ! prints the unit, for example VF0:
+   ALLOCATE VF0:
+   MOUNT VF0:POWTOY
+   SET DEFAULT VF0:[POWTOY]
+   MKE/MAKEFILE:STACK.MKE/SUMMARY     ! STACK.TSK
+   MKE/MAKEFILE:CPROBE.MKE/SUMMARY    ! CPROBE.TSK and TTPRB.TSK
+   ```
+3. Copy the tasks you want, then release the disk:
+
+   ```text
+   SET DEFAULT SY:
+   DISMOUNT VF0:
+   DEALLOCATE VF0:
+   VCP DISCONNECT VF0:
+   ```
+
+The release image is built without assembler listings (`mkegen.py --no-listing`), and the compiler rules call `CCC`, the DEC PDP-11 C command under MCR.
+
+### Running
+
+After building with MKE, Open an RSXTERM (or any terminal with ReGIS) with ReGIS enabled, log in with an unprivileged account, and run the built task. For example, if it was built in `SY:[POWTOY]`:
 
 ```text
 RUN SY:[POWTOY]STACK
